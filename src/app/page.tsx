@@ -27,6 +27,24 @@ const features = [
     description:
       "Bring everything together into an organised, actionable project brief that you can review, edit and share.",
   },
+  {
+    number: "05",
+    title: "Ask the right questions",
+    description:
+      "Turn every gap into a clear follow-up question you can send straight back to the client.",
+  },
+  {
+    number: "06",
+    title: "Flag project risks",
+    description:
+      "Surface tight deadlines, unclear scope and budget mismatches before they become problems.",
+  },
+  {
+    number: "07",
+    title: "Plan the next steps",
+    description:
+      "Break the finished brief into simple phases so you know where to begin.",
+  },
 ];
 
 // Shape of the glass, in pixels
@@ -69,6 +87,328 @@ function createLensMap(width: number, height: number) {
 
   ctx.putImageData(image, 0, 0);
   return { url: canvas.toDataURL(), width, height };
+}
+
+// Tick stamp. Always green, on light and dark backgrounds.
+function Logo() {
+  return (
+    <svg aria-hidden="true" viewBox="45 50 458 358" className="-mr-1.5 h-8 w-auto shrink-0">
+      <g fill="none" stroke="#22b14c">
+        <circle cx="200" cy="251" r="141" strokeWidth="21" />
+        <path d="M314 236A115 115 0 1 1 264 156" strokeWidth="14" />
+      </g>
+      <path d="M498 54L173 224L135 196L137 318Z" fill="#22b14c" stroke="#22b14c" strokeWidth="6" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+// Colour and icon for each feature card, in the same order as `features`
+const cardStyles = [
+  {
+    background: "from-[#4a0f26] via-[#8c1d40] to-[#e0567a]",
+    glow: "shadow-[0_26px_40px_-20px_rgba(224,86,122,0.85)]",
+    icon: "M4 5h16v11H9l-5 4z",
+  },
+  {
+    background: "from-[#4a2a05] via-[#8a5209] to-[#e5a23a]",
+    glow: "shadow-[0_26px_40px_-20px_rgba(229,162,58,0.85)]",
+    icon: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm5 12 4 4",
+  },
+  {
+    background: "from-[#171f2e] via-[#2c3a52] to-[#7b8aa6]",
+    glow: "shadow-[0_26px_40px_-20px_rgba(82,100,134,0.85)]",
+    icon: "M4 18a8 8 0 1 1 16 0M12 18l4-5",
+  },
+  {
+    background: "from-[#0a3b30] via-[#0f6b50] to-[#2fbf82]",
+    glow: "shadow-[0_26px_40px_-20px_rgba(34,177,76,0.85)]",
+    icon: "M6 3h9l3 3v15H6zM9 11h6M9 15h6",
+  },
+  {
+    background: "from-[#1d1650] via-[#3730a3] to-[#7c83f5]",
+    glow: "shadow-[0_26px_40px_-20px_rgba(99,102,241,0.85)]",
+    icon: "M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 18h.01",
+  },
+  {
+    background: "from-[#451a12] via-[#9a3412] to-[#f4794a]",
+    glow: "shadow-[0_26px_40px_-20px_rgba(244,121,74,0.85)]",
+    icon: "M12 4 3 20h18zM12 10v4M12 17h.01",
+  },
+  {
+    background: "from-[#073344] via-[#0e6680] to-[#3bb8d4]",
+    glow: "shadow-[0_26px_40px_-20px_rgba(59,184,212,0.85)]",
+    icon: "M5 21V4h11l-2 4 2 4H5",
+  },
+];
+
+// The small animated preview at the bottom of each card
+function CardDemo({ index, step }: { index: number; step: number }) {
+  if (index === 0) {
+    return (
+      <div className="space-y-2">
+        <p className="rounded-2xl rounded-bl-sm bg-white px-3 py-2 text-xs text-[#17232d]">
+          &quot;Need a site for my bakery, with online orders, before Diwali.&quot;
+        </p>
+        <div className="flex flex-wrap gap-1.5">
+          {["Bakery website", "Online orders", "Before Diwali"].map((tag, i) => (
+            <span
+              key={tag}
+              className={`rounded-full border border-white/30 bg-white/15 px-2 py-0.5 text-[11px] font-medium transition duration-500 ${
+                step % 5 > i ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"
+              }`}
+            >
+              {tag}
+            </span>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (index === 1) {
+    return (
+      <ul className="space-y-1.5">
+        {[
+          ["Pages", "Confirmed"],
+          ["Deadline", "Unclear"],
+          ["Budget", "Missing"],
+          ["Content", "Missing"],
+        ].map(([label, status], i) => (
+          <li
+            key={label}
+            className={`flex justify-between rounded-lg bg-white px-3 py-1.5 text-xs font-medium text-[#17232d] transition duration-500 ${
+              step % 4 === i ? "scale-105 shadow-lg" : "opacity-80"
+            }`}
+          >
+            {label}
+            <span className={status === "Confirmed" ? "text-emerald-600" : "text-red-500"}>
+              {status}
+            </span>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
+  if (index === 2) {
+    const [score, colour, verdict] = (
+      [
+        [34, "#fb7185", "Needs more detail"],
+        [62, "#fbbf24", "Getting there"],
+        [88, "#4ade80", "Looks realistic"],
+      ] as const
+    )[Math.floor(step / 2) % 3];
+
+    return (
+      <div className="flex flex-col items-center gap-2">
+        <div className="relative h-24 w-24">
+          <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" fill="none" strokeWidth="7">
+            <circle cx="50" cy="50" r="42" stroke="rgba(255,255,255,0.18)" />
+            <circle
+              cx="50"
+              cy="50"
+              r="42"
+              pathLength="100"
+              stroke={colour}
+              strokeLinecap="round"
+              strokeDasharray={`${score} 100`}
+              className="transition-all duration-700"
+            />
+          </svg>
+          <span className="absolute inset-0 flex items-center justify-center text-3xl font-semibold">
+            {score}
+          </span>
+        </div>
+        <p className="text-sm font-semibold">{verdict}</p>
+      </div>
+    );
+  }
+
+  if (index === 4) {
+    return (
+      <div className="space-y-2 text-xs">
+        {["When do you need it live?", "Who writes the content?", "What is your budget?"].map((question, i) => (
+          <p
+            key={question}
+            className={`ml-auto w-fit rounded-2xl rounded-br-sm bg-white px-3 py-2 text-[#17232d] transition duration-500 ${
+              step % 5 > i ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"
+            }`}
+          >
+            {question}
+          </p>
+        ))}
+      </div>
+    );
+  }
+
+  if (index === 5) {
+    return (
+      <ul className="space-y-2">
+        {[
+          ["Tight deadline", "High"],
+          ["Unclear scope", "Medium"],
+          ["Content delays", "Low"],
+        ].map(([risk, level], i) => (
+          <li
+            key={risk}
+            className={`flex justify-between rounded-lg bg-white px-3 py-2 text-xs font-medium text-[#17232d] transition duration-500 ${
+              step % 3 === i ? "scale-105 shadow-lg" : "opacity-80"
+            }`}
+          >
+            {risk}
+            <span className={level === "High" ? "text-red-500" : level === "Medium" ? "text-amber-600" : "text-emerald-600"}>
+              {level}
+            </span>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
+  if (index === 6) {
+    return (
+      <ol className="space-y-2">
+        {["Discovery", "Design", "Build", "Launch"].map((phase, i) => (
+          <li key={phase} className="flex items-center gap-3 text-xs font-semibold">
+            <span
+              className={`flex h-6 w-6 items-center justify-center rounded-full border border-white/40 transition duration-500 ${
+                step % 5 > i ? "bg-white text-[#0e6680]" : "bg-white/10"
+              }`}
+            >
+              {i + 1}
+            </span>
+            {phase}
+          </li>
+        ))}
+      </ol>
+    );
+  }
+
+  return (
+    <div className="space-y-2 rounded-2xl bg-white p-3">
+      {["Goals", "Scope", "Timeline", "Budget"].map((label, i) => (
+        <div key={label} className="flex items-center gap-3">
+          <span className="w-16 text-xs font-semibold text-[#17232d]">{label}</span>
+          <span className="h-2 flex-1 overflow-hidden rounded-full bg-gray-100">
+            <span
+              className={`block h-full rounded-full bg-emerald-500 transition-all duration-700 ${
+                step % 6 > i ? "w-full" : "w-0"
+              }`}
+            />
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// Carousel speed, in pixels per second
+const CRUISE_SPEED = 65;
+// How the cards behave as they near the edges
+const EDGE_TILT = 30; // degrees they turn away by the time they vanish
+const EDGE_SHRINK = 0.15; // how much smaller they get
+
+function FeatureCards() {
+  const [step, setStep] = useState(4);
+  const trackRef = useRef<HTMLDivElement>(null);
+
+  // Keep the cards moving at a steady pace
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    let frame = 0;
+    let last = performance.now();
+    let offset = 0;
+
+    const tick = (now: number) => {
+      const seconds = Math.min((now - last) / 1000, 0.05);
+      last = now;
+      // After one full set, start again. The second set looks identical.
+      const cards = track.children as HTMLCollectionOf<HTMLElement>;
+      const setWidth = cards[features.length].offsetLeft - cards[0].offsetLeft;
+      offset = (offset + CRUISE_SPEED * seconds) % setWidth;
+      track.style.transform = `translate3d(${-offset}px, 0, 0)`;
+
+      // Turn, shrink and fade each card according to how close it is to an edge
+      const half = track.parentElement!.clientWidth / 2;
+      const cardWidth = cards[0].offsetWidth;
+      const cardStep = cards[1].offsetLeft - cards[0].offsetLeft;
+      const flat = Math.max(cardStep * 0.3, half - cardStep); // untouched middle
+      const gone = half + cardWidth / 2; // fully faded from here on
+
+      for (const slot of cards) {
+        const card = slot.firstElementChild as HTMLElement;
+        const fromCentre = slot.offsetLeft - cards[0].offsetLeft + cardWidth / 2 - offset - half;
+        const t = Math.min(1, Math.max(0, (Math.abs(fromCentre) - flat) / (gone - flat)));
+        const side = Math.sign(fromCentre);
+
+        // One gradient as wide as the carousel: #6A7793 in the middle, #3A4761 at both edges.
+        // Each card shows the slice it is currently passing over.
+        const left = fromCentre - cardWidth / 2 + half;
+        card.style.backgroundImage = "linear-gradient(to right, #6A7793, #3A4761 50%, #6A7793)";
+        card.style.backgroundSize = `${half * 2}px 100%`;
+        card.style.backgroundPosition = `${-left}px 0`;
+        card.style.boxShadow = "0 26px 40px -20px rgba(58,71,97,0.85)";
+
+        // Hinge on the inner side, so the outer side falls away into the distance
+        card.style.transformOrigin = side < 0 ? "right center" : "left center";
+        card.style.transform = `perspective(900px) rotateY(${side * t * EDGE_TILT}deg) scale(${1 - t * EDGE_SHRINK})`;
+        card.style.opacity = `${1 - t * t}`;
+        card.style.filter = t > 0 ? `blur(${t * t * 1}px)` : "none";
+      }
+      frame = requestAnimationFrame(tick);
+    };
+
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  useEffect(() => {
+    // Hold still for people who have asked for reduced motion
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = setInterval(() => setStep((s) => s + 1), 1200);
+    return () => clearInterval(timer);
+  }, []);
+
+  return (
+    <div className="mt-4 overflow-hidden pb-14 pt-6 [mask-image:linear-gradient(to_right,transparent,black_1%,black_98%,transparent)]">
+      <div ref={trackRef} className="flex w-max gap-5 will-change-transform">
+        {/* Two copies of the cards, so the loop has no visible seam */}
+        {[0, 1].flatMap((copy) =>
+          features.map((feature, index) => {
+            const style = cardStyles[index];
+            return (
+          <div
+            key={`${copy}-${feature.number}`}
+            aria-hidden={copy !== 0}
+            className="flex w-64 shrink-0"
+          >
+            <div
+              className={`flex min-h-[24rem] w-full flex-col rounded-3xl border border-white/20 bg-gradient-to-b p-4 text-white ${style.background} ${style.glow}`}
+            >
+            <div className="flex items-center justify-between">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/20 bg-white/15">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
+                  <path d={style.icon} />
+                </svg>
+              </span>
+              <span className="text-sm font-semibold text-white/70">{feature.number}</span>
+            </div>
+
+            <h3 className="mt-3 text-lg font-semibold leading-snug">{feature.title}</h3>
+            <p className="mt-2 text-[13px] leading-normal text-white/80">{feature.description}</p>
+
+            <div className="mt-auto flex h-36 flex-col justify-end pt-2">
+              <CardDemo index={index} step={step} />
+            </div>
+          </div>
+          </div>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
 }
 
 export default function Home() {
@@ -146,7 +486,7 @@ export default function Home() {
           backdropFilter: "url(#liquid-glass) blur(0.3px) saturate(160%) brightness(1.03)",
           WebkitBackdropFilter: "blur(3px) saturate(185%)",
         }}
-        className={`fixed left-1/2 top-5 z-50 flex w-[92%] max-w-5xl -translate-x-1/2 items-center justify-between overflow-hidden rounded-full border bg-gradient-to-b from-white/[0.12] via-white/[0.03] to-white/[0.01] px-5 py-2.5 transition-colors duration-300 ${
+        className={`fixed left-1/2 top-5 z-50 flex w-[92%] max-w-[1600px] -translate-x-1/2 items-center justify-between overflow-hidden rounded-full border bg-gradient-to-b from-white/[0.12] via-white/[0.03] to-white/[0.01] px-5 py-2.5 transition-colors duration-300 ${
           overDark
             ? "border-white/25 shadow-[0_18px_40px_-10px_rgba(0,0,0,0.55),inset_2px_3px_4px_-2px_rgba(255,255,255,0.7),inset_-2px_-3px_5px_-2px_rgba(255,255,255,0.45),inset_0_0_14px_rgba(255,255,255,0.12)]"
             : "border-white/60 shadow-[0_0_0_0.5px_rgba(23,35,45,0.12),0_18px_36px_-12px_rgba(23,35,45,0.28),0_4px_10px_-4px_rgba(23,35,45,0.12),inset_2px_3px_4px_-2px_rgba(255,255,255,0.95),inset_-2px_-3px_5px_-2px_rgba(255,255,255,0.85),inset_0_-8px_14px_-10px_rgba(23,35,45,0.22),inset_0_0_14px_rgba(255,255,255,0.3)]"
@@ -161,12 +501,15 @@ export default function Home() {
         <a
           href="/"
           style={{ textShadow: labelShadow }}
-          className={`relative z-10 pl-2 text-xl font-bold tracking-tight transition-colors duration-300 ${
+          className={`relative z-10 flex items-center pl-2 text-xl font-bold tracking-tight transition-colors duration-300 ${
             overDark ? "text-white" : "text-[#17232d]"
           }`}
         >
-          BriefReady
-          <span className={overDark ? "text-red-400" : "text-red-500"}>.</span>
+          <Logo />
+          <span className="relative top-[2px]">
+            BriefReady
+            <span className={overDark ? "text-red-400" : "text-red-500"}>.</span>
+          </span>
         </a>
 
         <div className="relative z-10 hidden items-center gap-1 md:flex">
@@ -203,7 +546,7 @@ export default function Home() {
       </nav>
 
       {/* HERO */}
-      <section className="relative mx-auto flex min-h-[85vh] max-w-5xl flex-col items-center justify-center px-6 py-24 text-center">
+      <section className="relative mx-auto flex min-h-screen max-w-5xl flex-col items-center justify-center px-6 py-24 text-center">
         {/* Soft background light blobs so the glass navbar has color to refract */}
         <div
           aria-hidden="true"
@@ -251,8 +594,8 @@ export default function Home() {
       </section>
 
       {/* ABOUT */}
-      <section id="about" className="border-y border-[#e8e4dc] bg-[#f0eee8] px-6 py-28">
-        <div className="mx-auto grid max-w-6xl gap-12 md:grid-cols-2 md:items-center">
+      <section id="about" className="flex min-h-screen items-center border-y border-[#e8e4dc] bg-[#f0eee8] px-6 py-28">
+        <div className="mx-auto grid w-full max-w-[1600px] gap-12 lg:gap-24 md:grid-cols-2 md:items-center">
 
           <div>
             <p className="mb-5 text-sm font-semibold uppercase tracking-widest text-red-500">
@@ -311,7 +654,7 @@ export default function Home() {
       </section>
 
       {/* FEATURES */}
-      <section id="features" className="mx-auto max-w-6xl px-6 py-28">
+      <section id="features" className="mx-auto flex min-h-screen w-full max-w-[1600px] flex-col justify-center px-6 pb-6 pt-28">
 
         <div className="max-w-2xl">
           <p className="mb-5 text-sm font-semibold uppercase tracking-widest text-red-500">
@@ -328,32 +671,13 @@ export default function Home() {
           </p>
         </div>
 
-        <div className="mt-16 grid gap-5 md:grid-cols-2">
-          {features.map((feature) => (
-            <div
-              key={feature.number}
-              className="group rounded-3xl border border-[#e7e3dc] bg-white/50 p-8 transition duration-300 hover:-translate-y-1 hover:border-red-200 hover:bg-white hover:shadow-xl hover:shadow-gray-200/40"
-            >
-              <span className="text-sm font-semibold text-red-500">
-                {feature.number}
-              </span>
-
-              <h3 className="mt-8 text-2xl font-semibold">
-                {feature.title}
-              </h3>
-
-              <p className="mt-4 leading-relaxed text-gray-600">
-                {feature.description}
-              </p>
-            </div>
-          ))}
-        </div>
+        <FeatureCards />
       </section>
 
       {/* HOW IT WORKS */}
-      <section id="how-it-works" className="bg-[#17232d] px-6 py-28 text-white">
+      <section id="how-it-works" className="flex min-h-screen items-center bg-[#17232d] px-6 py-28 text-white">
 
-        <div className="mx-auto max-w-6xl">
+        <div className="mx-auto w-full max-w-[1600px]">
           <p className="mb-5 text-sm font-semibold uppercase tracking-widest text-red-400">
             The workflow
           </p>
@@ -426,7 +750,7 @@ export default function Home() {
 
       {/* FOOTER */}
       <footer className="border-t border-[#e8e4dc] px-8 py-8">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
+        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-4">
           <p className="text-xl font-bold">
             BriefReady<span className="text-red-500">.</span>
           </p>
