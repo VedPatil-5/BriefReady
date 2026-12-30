@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 const features = [
   {
     number: "01",
-    title: "Understand the request",
+    title: "Understand requests",
     description:
       "Turn vague client messages into clearly defined project requirements. Identify what the client actually wants, not just what they happened to mention.",
   },
@@ -29,7 +29,7 @@ const features = [
   },
   {
     number: "05",
-    title: "Ask the right questions",
+    title: "Ask right questions",
     description:
       "Turn every gap into a clear follow-up question you can send straight back to the client.",
   },
@@ -303,10 +303,10 @@ function CardDemo({ index, step }: { index: number; step: number }) {
 }
 
 // Carousel speed, in pixels per second
-const CRUISE_SPEED = 65;
+const CRUISE_SPEED = 70;
 // How the cards behave as they near the edges
-const EDGE_TILT = 30; // degrees they turn away by the time they vanish
-const EDGE_SHRINK = 0.15; // how much smaller they get
+const EDGE_TILT = 75; // degrees they turn away by the time they vanish
+const EDGE_SHRINK = 0.55; // how much smaller they get
 
 function FeatureCards() {
   const [step, setStep] = useState(4);
@@ -329,12 +329,12 @@ function FeatureCards() {
       offset = (offset + CRUISE_SPEED * seconds) % setWidth;
       track.style.transform = `translate3d(${-offset}px, 0, 0)`;
 
-      // Turn, shrink and fade each card according to how close it is to an edge
+      // Turn and shrink each card according to how close it is to an edge
       const half = track.parentElement!.clientWidth / 2;
       const cardWidth = cards[0].offsetWidth;
       const cardStep = cards[1].offsetLeft - cards[0].offsetLeft;
       const flat = Math.max(cardStep * 0.3, half - cardStep); // untouched middle
-      const gone = half + cardWidth / 2; // fully faded from here on
+      const gone = half + cardWidth / 2; // fully turned from here on
 
       for (const slot of cards) {
         const card = slot.firstElementChild as HTMLElement;
@@ -342,19 +342,18 @@ function FeatureCards() {
         const t = Math.min(1, Math.max(0, (Math.abs(fromCentre) - flat) / (gone - flat)));
         const side = Math.sign(fromCentre);
 
-        // One gradient as wide as the carousel: #6A7793 in the middle, #3A4761 at both edges.
-        // Each card shows the slice it is currently passing over.
+        // Two layers: a diagonal sheen on each card, over one see-through gradient
+        // as wide as the carousel: #142139 in the middle, #3A4761 at the edges.
         const left = fromCentre - cardWidth / 2 + half;
-        card.style.backgroundImage = "linear-gradient(to right, #6A7793, #3A4761 50%, #6A7793)";
-        card.style.backgroundSize = `${half * 2}px 100%`;
-        card.style.backgroundPosition = `${-left}px 0`;
-        card.style.boxShadow = "0 26px 40px -20px rgba(58,71,97,0.85)";
+        card.style.backgroundImage =
+          "linear-gradient(160deg, rgba(255,255,255,0.22), rgba(255,255,255,0.03) 40%, rgba(255,255,255,0) 70%, rgba(255,255,255,0.08)), " +
+          "linear-gradient(to right, rgba(58,71,97,0.82), rgba(20,33,57,0.88) 50%, rgba(58,71,97,0.82))";
+        card.style.backgroundSize = `100% 100%, ${half * 2}px 100%`;
+        card.style.backgroundPosition = `0 0, ${-left}px 0`;
 
         // Hinge on the inner side, so the outer side falls away into the distance
         card.style.transformOrigin = side < 0 ? "right center" : "left center";
         card.style.transform = `perspective(900px) rotateY(${side * t * EDGE_TILT}deg) scale(${1 - t * EDGE_SHRINK})`;
-        card.style.opacity = `${1 - t * t}`;
-        card.style.filter = t > 0 ? `blur(${t * t * 1}px)` : "none";
       }
       frame = requestAnimationFrame(tick);
     };
@@ -371,38 +370,36 @@ function FeatureCards() {
   }, []);
 
   return (
-    <div className="mt-4 overflow-hidden pb-14 pt-6 [mask-image:linear-gradient(to_right,transparent,black_1%,black_98%,transparent)]">
+    <div className="mt-4 overflow-hidden pb-14 pt-6">
       <div ref={trackRef} className="flex w-max gap-5 will-change-transform">
         {/* Two copies of the cards, so the loop has no visible seam */}
         {[0, 1].flatMap((copy) =>
           features.map((feature, index) => {
             const style = cardStyles[index];
             return (
-          <div
-            key={`${copy}-${feature.number}`}
-            aria-hidden={copy !== 0}
-            className="flex w-64 shrink-0"
-          >
-            <div
-              className={`flex min-h-[24rem] w-full flex-col rounded-3xl border border-white/20 bg-gradient-to-b p-4 text-white ${style.background} ${style.glow}`}
-            >
-            <div className="flex items-center justify-between">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/20 bg-white/15">
-                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
-                  <path d={style.icon} />
-                </svg>
-              </span>
-              <span className="text-sm font-semibold text-white/70">{feature.number}</span>
-            </div>
+              <div
+                key={`${copy}-${feature.number}`}
+                aria-hidden={copy !== 0}
+                className="flex w-64 shrink-0"
+              >
+                <div className="flex min-h-[24rem] w-full flex-col rounded-3xl border border-white/40 p-4 text-white shadow-[0_24px_40px_-22px_rgba(20,33,57,0.75),inset_0_1px_1px_rgba(255,255,255,0.65),inset_0_-1px_1px_rgba(255,255,255,0.25),inset_0_0_22px_rgba(255,255,255,0.14)] backdrop-blur-xl backdrop-saturate-150">
+                  {/* Icon and title on one line */}
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/30 bg-white/15 shadow-[inset_0_1px_1px_rgba(255,255,255,0.5)]">
+                      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
+                        <path d={style.icon} />
+                      </svg>
+                    </span>
+                    <h3 className="text-base font-semibold leading-snug">{feature.title}</h3>
+                  </div>
 
-            <h3 className="mt-3 text-lg font-semibold leading-snug">{feature.title}</h3>
-            <p className="mt-2 text-[13px] leading-normal text-white/80">{feature.description}</p>
+                  <p className="mt-3 text-[13px] leading-normal text-white/90">{feature.description}</p>
 
-            <div className="mt-auto flex h-36 flex-col justify-end pt-2">
-              <CardDemo index={index} step={step} />
-            </div>
-          </div>
-          </div>
+                  <div className="mt-auto flex h-36 flex-col justify-end pt-2">
+                    <CardDemo index={index} step={step} />
+                  </div>
+                </div>
+              </div>
             );
           })
         )}
