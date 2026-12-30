@@ -33,4 +33,5 @@ export type Analysis = { title: string; items: Item[] };
 export const MAX_CHARS = 8000;
 export const AnalyzeBody = z.object({
   sources: z.array(z.string().trim().min(1).max(MAX_CHARS)).min(1).max(8),
+  sessionId: z.string().uuid().optional(),
 });

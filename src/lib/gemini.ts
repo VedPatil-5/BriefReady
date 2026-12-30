@@ -46,7 +46,6 @@ export class AnalyzeError extends Error {
 
 const HEDGE_AFTER = 5_000; // start the backup if the first provider is this slow
 const TIMEOUT = 20_000; // give up on any single request after this
-const CACHE_FILE = ".brief-cache.json";
 
 type Provider = { name: string; call: (signal: AbortSignal) => Promise<string> };
 
@@ -151,23 +150,6 @@ function race(providers: Provider[], usable: (value: unknown) => boolean): Promi
   });
 }
 
-// Loaded this way because this file is also reachable from browser code,
-// where a normal "node:fs" import would break the build.
-const disk = () => process.getBuiltinModule?.("node:fs/promises");
-
-async function fingerprint(value: string) {
-  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
-  return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-async function readCache(): Promise<Record<string, unknown>> {
-  try {
-    return JSON.parse((await disk()!.readFile(CACHE_FILE, "utf8")) as string);
-  } catch {
-    return {};
-  }
-}
-
 /** Sends the client's messages to an AI model and returns the parsed JSON reply. */
 export async function generateJson(
   system: string,
@@ -179,38 +161,20 @@ export async function generateJson(
     .map((s, i) => `--- ${i === 0 ? "Original request" : `Client follow-up ${i}`} ---\n${s}`)
     .join("\n\n");
 
-  // The same request seen before is answered from disk, instantly.
-  const id = await fingerprint(system + text);
-  const cache = await readCache();
-  if (cache[id]) {
-    console.log("Answered from the saved results");
-    return cache[id];
-  }
-
   const groqKey = process.env.GROQ_API_KEY;
   const geminiKey = process.env.GEMINI_API_KEY;
   const providers: Provider[] = [];
-  if (groqKey) providers.push(groq(process.env.GROQ_MODEL || "openai/gpt-oss-120b", groqKey, system, schema, text));
-  if (geminiKey) providers.push(gemini(process.env.GEMINI_MODEL || "gemini-3.5-flash-lite", geminiKey, system, schema, text));
-  if (groqKey) providers.push(groq("openai/gpt-oss-20b", groqKey, system, schema, text));
-  if (geminiKey) providers.push(gemini(process.env.GEMINI_FALLBACK_MODEL || "gemini-3.8-flash", geminiKey, system, schema, text));
+  if (geminiKey && !geminiKey.startsWith("DUMMY_")) providers.push(gemini(process.env.GEMINI_MODEL || "gemini-3.5-flash-lite", geminiKey, system, schema, text));
+  if (groqKey && !groqKey.startsWith("DUMMY_")) providers.push(groq(process.env.GROQ_MODEL || "openai/gpt-oss-20b", groqKey, system, schema, text));
   if (!providers.length) {
     throw new AnalyzeError("No API key is set. Add GROQ_API_KEY or GEMINI_API_KEY to .env.local and restart.", 500);
   }
 
-  let value: unknown;
   try {
-    value = await race(providers, usable);
+    return await race(providers, usable);
   } catch {
     throw new AnalyzeError("The AI services are not responding. Wait a minute and try again.", 503);
   }
-
-  try {
-    await disk()?.writeFile(CACHE_FILE, JSON.stringify({ ...(await readCache()), [id]: value }));
-  } catch {
-    // Some hosts have a read-only disk. The app still works without saved results.
-  }
-  return value;
 }
 
 export async function analyze(sources: string[]) {
