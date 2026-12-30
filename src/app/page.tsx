@@ -341,6 +341,15 @@ function FeatureCards() {
         const fromCentre = slot.offsetLeft - cards[0].offsetLeft + cardWidth / 2 - offset - half;
         const t = Math.min(1, Math.max(0, (Math.abs(fromCentre) - flat) / (gone - flat)));
         const side = Math.sign(fromCentre);
+
+        // One gradient as wide as the carousel: #6A7793 in the middle, #3A4761 at both edges.
+        // Each card shows the slice it is currently passing over.
+        const left = fromCentre - cardWidth / 2 + half;
+        card.style.backgroundImage = "linear-gradient(to right, #6A7793, #3A4761 50%, #6A7793)";
+        card.style.backgroundSize = `${half * 2}px 100%`;
+        card.style.backgroundPosition = `${-left}px 0`;
+        card.style.boxShadow = "0 26px 40px -20px rgba(58,71,97,0.85)";
+
         // Hinge on the inner side, so the outer side falls away into the distance
         card.style.transformOrigin = side < 0 ? "right center" : "left center";
         card.style.transform = `perspective(900px) rotateY(${side * t * EDGE_TILT}deg) scale(${1 - t * EDGE_SHRINK})`;
