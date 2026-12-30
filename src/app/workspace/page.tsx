@@ -12,8 +12,8 @@ import { merge } from "@/lib/verify";
 const SAMPLE = "Hi! Can you build a modern website for our bakery quickly? We want a menu page and a contact form. We'll send the photos next week.";
 const TABS = ["Review", "Brief", "Checklist", "Questions"] as const;
 type Tab = (typeof TABS)[number];
-type Saved = { sources: string[]; result: Analysis; drafts: Partial<Record<Tab, string>>; report?: Report };
-type Check = { sources: string[]; report: Report };
+type Saved = { sources: string[]; result: Analysis; drafts: Partial<Record<Tab, string>>; report?: Report; sessionId?: string };
+type Check = { sources: string[]; report: Report; sessionId?: string };
 const KEY = "briefready:v1";
 
 export default function Page() {
@@ -37,22 +37,23 @@ export default function Page() {
     try { saved ? localStorage.setItem(KEY, JSON.stringify(saved)) : localStorage.removeItem(KEY); } catch {}
   }, [saved, loaded]);
 
-  async function assess(sources: string[]) {
+  async function assess(sources: string[], sessionId?: string) {
     setBusy(true); setError("");
     try {
-      const res = await fetch("/api/feasibility", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sources }) });
+      const res = await fetch("/api/feasibility", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sources, sessionId }) });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
-      setCheck({ sources, report: data });
+      setCheck({ sources, report: data, sessionId: data.sessionId });
+      setError(data.storageWarning ?? "");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong. Try again.");
     } finally { setBusy(false); }
   }
 
-  async function run(sources: string[], report?: Report) {
+  async function run(sources: string[], report?: Report, sessionId?: string) {
     setBusy(true); setError("");
     try {
-      const res = await fetch("/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sources }) });
+      const res = await fetch("/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sources, sessionId }) });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
       setSaved((prev) => ({
@@ -60,7 +61,9 @@ export default function Page() {
         result: { title: data.title, items: prev ? merge(prev.result.items, data.items) : data.items },
         drafts: {},
         report, // a new client reply makes the old score out of date
+        sessionId: data.sessionId,
       }));
+      setError(data.storageWarning ?? "");
       setReply("");
       setCheck(null);
     } catch (e) {
@@ -99,8 +102,8 @@ export default function Page() {
       {!saved && check ? (
         <FeasibilityCheck key={check.sources.length} report={check.report} busy={busy}
           canReply={check.sources.length < 8}
-          onContinue={() => run(check.sources, check.report.score ? check.report : undefined)}
-          onReply={(text) => assess([...check.sources, text])} />
+          onContinue={() => run(check.sources, check.report.score ? check.report : undefined, check.sessionId)}
+          onReply={(text) => assess([...check.sources, text], check.sessionId)} />
       ) : !saved ? (
         <section className="max-w-3xl">
           <h2 className="text-4xl font-bold leading-tight mb-3">Know what the client asked for, and what they didn’t.</h2>
@@ -130,7 +133,7 @@ export default function Page() {
               <textarea value={reply} onChange={(e) => setReply(e.target.value)} maxLength={MAX_CHARS} rows={3}
                 className="mt-1 w-full rounded border border-[#e8e4dc] p-2 font-serif font-normal" />
             </label>
-            <button disabled={busy || !reply.trim() || saved.sources.length >= 8} onClick={() => run([...saved.sources, reply.trim()])}
+            <button disabled={busy || !reply.trim() || saved.sources.length >= 8} onClick={() => run([...saved.sources, reply.trim()], undefined, saved.sessionId)}
               className="mt-2 rounded border border-[#17232d] px-4 py-1.5 font-semibold text-[#17232d]">{busy ? "Updating…" : "Update brief"}</button>
             <p className="mt-2 text-sm text-gray-600">Items you edited are kept. Edits to the brief, checklist and question text are rebuilt.</p>
           </aside>
