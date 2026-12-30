@@ -1,8 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
+import { FeasibilityCheck, ScoreCard } from "@/components/Feasibility";
 import { ItemRow } from "@/components/ItemRow";
 import { Output } from "@/components/Output";
 import { Source } from "@/components/Source";
+import type { Report } from "@/lib/feasibility";
 import { toBrief, toChecklist, toQuestions } from "@/lib/export";
 import { MAX_CHARS, STATUSES, type Analysis, type Item, type Status } from "@/lib/types";
 import { merge } from "@/lib/verify";
@@ -10,7 +12,8 @@ import { merge } from "@/lib/verify";
 const SAMPLE = "Hi! Can you build a modern website for our bakery quickly? We want a menu page and a contact form. We'll send the photos next week.";
 const TABS = ["Review", "Brief", "Checklist", "Questions"] as const;
 type Tab = (typeof TABS)[number];
-type Saved = { sources: string[]; result: Analysis; drafts: Partial<Record<Tab, string>> };
+type Saved = { sources: string[]; result: Analysis; drafts: Partial<Record<Tab, string>>; report?: Report };
+type Check = { sources: string[]; report: Report };
 const KEY = "briefready:v1";
 
 export default function Page() {
@@ -20,6 +23,7 @@ export default function Page() {
   const [tab, setTab] = useState<Tab>("Review");
   const [filter, setFilter] = useState<Status | "all">("all");
   const [active, setActive] = useState<string | null>(null);
+  const [check, setCheck] = useState<Check | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [loaded, setLoaded] = useState(false);
@@ -33,7 +37,19 @@ export default function Page() {
     try { saved ? localStorage.setItem(KEY, JSON.stringify(saved)) : localStorage.removeItem(KEY); } catch {}
   }, [saved, loaded]);
 
-  async function run(sources: string[]) {
+  async function assess(sources: string[]) {
+    setBusy(true); setError("");
+    try {
+      const res = await fetch("/api/feasibility", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sources }) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      setCheck({ sources, report: data });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong. Try again.");
+    } finally { setBusy(false); }
+  }
+
+  async function run(sources: string[], report?: Report) {
     setBusy(true); setError("");
     try {
       const res = await fetch("/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sources }) });
@@ -43,8 +59,10 @@ export default function Page() {
         sources,
         result: { title: data.title, items: prev ? merge(prev.result.items, data.items) : data.items },
         drafts: {},
+        report, // a new client reply makes the old score out of date
       }));
       setReply("");
+      setCheck(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong. Try again.");
     } finally { setBusy(false); }
@@ -72,25 +90,32 @@ export default function Page() {
       <div className="mx-auto max-w-6xl px-4 py-8">
       <header className="mb-6 flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="text-3xl font-bold tracking-tight"><a href="/">BriefReady<span className="text-red-500">.</span></a></h1>
-        {saved && (
-          <button className="underline text-gray-600" onClick={() => { setSaved(null); setInput(""); setError(""); }}>Start a new request</button>
+        {(saved || check) && (
+          <button className="underline text-gray-600" onClick={() => { setSaved(null); setCheck(null); setInput(""); setError(""); }}>Start a new request</button>
         )}
       </header>
       {error && <p role="alert" className="mb-4 rounded bg-red-100 p-3">{error}</p>}
 
-      {!saved ? (
+      {!saved && check ? (
+        <FeasibilityCheck key={check.sources.length} report={check.report} busy={busy}
+          canReply={check.sources.length < 8}
+          onContinue={() => run(check.sources, check.report.score ? check.report : undefined)}
+          onReply={(text) => assess([...check.sources, text])} />
+      ) : !saved ? (
         <section className="max-w-3xl">
           <h2 className="text-4xl font-bold leading-tight mb-3">Know what the client asked for, and what they didn’t.</h2>
           <p className="text-gray-600 mb-5">Paste their message. You get a draft brief where every confirmed point quotes their words.</p>
           <textarea aria-label="Project request" value={input} onChange={(e) => setInput(e.target.value)} maxLength={MAX_CHARS} rows={10}
             placeholder="Paste the email or chat message here" className="w-full rounded border border-[#e8e4dc] bg-white p-4 font-serif text-lg shadow-sm" />
           <div className="mt-3 flex flex-wrap items-center gap-4">
-            <button disabled={busy || !input.trim()} onClick={() => run([input.trim()])}
-              className="rounded bg-[#17232d] px-5 py-2.5 font-semibold text-white">{busy ? "Reading the request…" : "Create brief"}</button>
+            <button disabled={busy || !input.trim()} onClick={() => assess([input.trim()])}
+              className="rounded bg-[#17232d] px-5 py-2.5 font-semibold text-white">{busy ? "Checking feasibility…" : "Check feasibility"}</button>
             <button onClick={() => setInput(SAMPLE)} className="underline text-gray-600">Use a sample request</button>
           </div>
         </section>
       ) : (
+        <>
+        {saved.report?.score && <div className="mb-6"><ScoreCard score={saved.report.score} /></div>}
         <div className="grid gap-6 lg:grid-cols-[2fr_3fr] items-start">
           <aside className="bg-white rounded border border-[#e8e4dc] p-5 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] overflow-auto">
             <h2 className="font-bold mb-2">Original request</h2>
@@ -142,6 +167,7 @@ export default function Page() {
             )}
           </section>
         </div>
+        </>
       )}
       </div>
     </main>
