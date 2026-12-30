@@ -29,10 +29,12 @@ const features = [
   },
 ];
 
-// How far in from the navbar edge the warping reaches, in pixels
-const BEZEL = 16;
+// Shape of the glass, in pixels
+const BEZEL = 22; // width of the curved rim
+const RIM_BEND = 10; // extra bending at the very edge
+const MAGNIFY = 0.12; // gentle magnification through the middle
 
-// Draws a displacement map: neutral in the middle, strong bend at the rim.
+// Draws a displacement map shaped like a rounded blob of glass.
 // Red holds the horizontal shift, green the vertical shift.
 function createLensMap(width: number, height: number) {
   const canvas = document.createElement("canvas");
@@ -43,6 +45,7 @@ function createLensMap(width: number, height: number) {
 
   const image = ctx.createImageData(width, height);
   const radius = height / 2;
+  const maxShift = MAGNIFY * radius + RIM_BEND;
 
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
@@ -51,11 +54,14 @@ function createLensMap(width: number, height: number) {
       const dy = y + 0.5 - radius;
       const dist = Math.hypot(dx, dy) || 1;
       const edge = Math.max(0, Math.min(1, 1 - (radius - dist) / BEZEL));
-      const strength = edge * edge;
+      const inside = Math.max(0, Math.min(1, radius - dist)); // fade at the outline
+      const shift =
+        (MAGNIFY * Math.min(dist, radius) + RIM_BEND * edge ** 2.5) * inside;
+      const amount = (shift / maxShift) * 127;
       const i = (y * width + x) * 4;
 
-      image.data[i] = 128 - (dx / dist) * strength * 127;
-      image.data[i + 1] = 128 - (dy / dist) * strength * 127;
+      image.data[i] = 128 - (dx / dist) * amount;
+      image.data[i + 1] = 128 - (dy / dist) * amount;
       image.data[i + 2] = 128;
       image.data[i + 3] = 255;
     }
@@ -120,11 +126,11 @@ export default function Home() {
             )}
 
             {/* Each colour bends a slightly different amount */}
-            <feDisplacementMap in="SourceGraphic" in2="lensMap" scale="52" xChannelSelector="R" yChannelSelector="G" />
+            <feDisplacementMap in="SourceGraphic" in2="lensMap" scale="30" xChannelSelector="R" yChannelSelector="G" />
             <feColorMatrix type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="red" />
-            <feDisplacementMap in="SourceGraphic" in2="lensMap" scale="48" xChannelSelector="R" yChannelSelector="G" />
+            <feDisplacementMap in="SourceGraphic" in2="lensMap" scale="28" xChannelSelector="R" yChannelSelector="G" />
             <feColorMatrix type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="green" />
-            <feDisplacementMap in="SourceGraphic" in2="lensMap" scale="44" xChannelSelector="R" yChannelSelector="G" />
+            <feDisplacementMap in="SourceGraphic" in2="lensMap" scale="26" xChannelSelector="R" yChannelSelector="G" />
             <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="blue" />
 
             <feBlend in="red" in2="green" mode="screen" result="rg" />
@@ -137,24 +143,19 @@ export default function Home() {
       <nav
         ref={navRef}
         style={{
-          backdropFilter: "url(#liquid-glass) blur(0.5px) saturate(185%)",
+          backdropFilter: "url(#liquid-glass) blur(0.3px) saturate(160%) brightness(1.03)",
           WebkitBackdropFilter: "blur(3px) saturate(185%)",
         }}
         className={`fixed left-1/2 top-5 z-50 flex w-[92%] max-w-5xl -translate-x-1/2 items-center justify-between overflow-hidden rounded-full border bg-gradient-to-b from-white/[0.12] via-white/[0.03] to-white/[0.01] px-5 py-2.5 transition-colors duration-300 ${
           overDark
-            ? "border-white/20 shadow-[0_10px_32px_-6px_rgba(0,0,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.45),inset_0_-1px_1px_rgba(255,255,255,0.2),inset_1px_0_2px_rgba(255,70,70,0.2),inset_-1px_0_2px_rgba(40,180,255,0.2)]"
-            : "border-white/30 shadow-[0_0_0_0.5px_rgba(23,35,45,0.08),0_10px_32px_-6px_rgba(23,35,45,0.14),inset_0_1px_1px_rgba(255,255,255,0.65),inset_0_-1px_1px_rgba(255,255,255,0.35),inset_1px_0_2px_rgba(255,70,70,0.16),inset_-1px_0_2px_rgba(40,180,255,0.16)]"
+            ? "border-white/25 shadow-[0_18px_40px_-10px_rgba(0,0,0,0.55),inset_2px_3px_4px_-2px_rgba(255,255,255,0.7),inset_-2px_-3px_5px_-2px_rgba(255,255,255,0.45),inset_0_0_14px_rgba(255,255,255,0.12)]"
+            : "border-white/60 shadow-[0_0_0_0.5px_rgba(23,35,45,0.12),0_18px_36px_-12px_rgba(23,35,45,0.28),0_4px_10px_-4px_rgba(23,35,45,0.12),inset_2px_3px_4px_-2px_rgba(255,255,255,0.95),inset_-2px_-3px_5px_-2px_rgba(255,255,255,0.85),inset_0_-8px_14px_-10px_rgba(23,35,45,0.22),inset_0_0_14px_rgba(255,255,255,0.3)]"
         }`}
       >
-        {/* Soft top specular highlight */}
+        {/* Curved glare across the upper half, like light on a dome */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-6 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/75 to-transparent"
-        />
-        {/* Faint bottom internal refraction edge */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-8 bottom-0 h-[1px] bg-gradient-to-r from-transparent via-white/40 to-transparent"
+          className="pointer-events-none absolute inset-x-5 top-[2px] h-[30%] rounded-full bg-gradient-to-b from-white/20 to-transparent"
         />
 
         <a
